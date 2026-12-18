@@ -1,0 +1,6 @@
+{
+  "name": "مستندات و پرامپت‌های اپشن‌یار (نسخه ۱۵٫۷٫۳)",
+  "description": "نمایش، جستجو، کپی و دانلود پرامپت کامل ساخت و خلاصه قابلیت‌های اپشن‌یار مطابق نسخه ۱۵٫۷٫۳ (افزونه ۰٫۸٫۱ و پایتون ۰٫۷٫۶)",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
