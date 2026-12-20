@@ -12,11 +12,14 @@ import {
   FileText,
   ListTree,
   Moon,
+  Puzzle,
   Search,
   Sparkles,
   Sun,
+  Terminal,
 } from 'lucide-react';
 
+type TabId = 'app' | 'features' | 'prompt';
 type DocId = 'features' | 'prompt';
 type ViewMode = 'formatted' | 'raw';
 
@@ -35,20 +38,35 @@ interface ParsedSection {
   body: string;
 }
 
+const APP_HTML_FILE = {
+  filename: 'strategy-pnl_V15.8.1.html',
+  url: '/assets/aistudio/strategy-pnl_V15.8.1.html',
+};
+
+const EXT_ZIP_FILE = {
+  filename: 'tsetab-filler-v0.8.4.zip',
+  url: '/assets/aistudio/tsetab-filler-v0.8.4.zip',
+};
+
+const PY_ZIP_FILE = {
+  filename: 'optionyar-python-v0.7.7.zip',
+  url: '/assets/aistudio/optionyar-python-v0.7.7.zip',
+};
+
 const DOCS: Record<DocId, DocConfig> = {
   features: {
     id: 'features',
     title: 'خلاصه قابلیت‌ها',
-    subtitle: 'مرور سریع امکانات تا نسخهٔ ۱۵٫۷٫۳',
-    filename: 'features_V15.7.3.md',
-    url: '/assets/aistudio/features_V15.7.3.md',
+    subtitle: 'مرور سریع امکانات تا نسخهٔ ۱۵٫۸٫۱',
+    filename: 'features_V15.8.1.md',
+    url: '/assets/aistudio/features_V15.8.1.md',
   },
   prompt: {
     id: 'prompt',
     title: 'پرامپت کامل ساخت',
-    subtitle: 'مشخصات کامل فنی و بخش‌های ۰ تا ۴۱',
-    filename: 'prompt-strategy-pnl_V15.7.3.md',
-    url: '/assets/aistudio/prompt-strategy-pnl_V15.7.3.md',
+    subtitle: 'مشخصات کامل فنی و بخش‌های ۰ تا ۴۸',
+    filename: 'prompt-strategy-pnl_V15.8.1.md',
+    url: '/assets/aistudio/prompt-strategy-pnl_V15.8.1.md',
   },
 };
 
@@ -220,7 +238,7 @@ function MarkdownSectionBody({ body }: { body: string }) {
 }
 
 export default function App() {
-  const [activeDoc, setActiveDoc] = useState<DocId>('features');
+  const [activeTab, setActiveTab] = useState<TabId>('app');
   const [viewMode, setViewMode] = useState<ViewMode>('formatted');
   const [darkMode, setDarkMode] = useState<boolean>(false);
   const [contents, setContents] = useState<Partial<Record<DocId, string>>>({});
@@ -229,7 +247,12 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [copiedId, setCopiedId] = useState<string>('');
   const [activeSectionId, setActiveSectionId] = useState<string>('');
+  const [downloadingHtml, setDownloadingHtml] = useState<boolean>(false);
+  const [downloadingExt, setDownloadingExt] = useState<boolean>(false);
+  const [downloadingPy, setDownloadingPy] = useState<boolean>(false);
   const sectionRefs = useRef<Record<string, HTMLElement | null>>({});
+
+  const activeDoc: DocId = activeTab === 'prompt' ? 'prompt' : 'features';
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', darkMode);
@@ -310,6 +333,32 @@ export default function App() {
     URL.revokeObjectURL(url);
   };
 
+  const handleDownloadStaticFile = async (
+    file: { filename: string; url: string },
+    setBusy: React.Dispatch<React.SetStateAction<boolean>>,
+    busy: boolean,
+  ) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      const res = await fetch(file.url, { cache: 'no-cache' });
+      if (!res.ok) throw new Error('خطا در دریافت فایل');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = file.filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch {
+      // Ignore transient error
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const jumpToSection = (secId: string) => {
     setActiveSectionId(secId);
     if (viewMode !== 'formatted') {
@@ -324,7 +373,7 @@ export default function App() {
 
   const jumpToLatestChanges = () => {
     const targetIdx = parsed.sections.findIndex(
-      (s) => s.title.includes('۳۶.') || s.title.includes('۹. موقعیت'),
+      (s) => s.title.includes('۴۸.') || s.title.includes('۴۷.') || s.title.includes('۴۶.') || s.title.includes('۴۵.') || s.title.includes('۴۴.') || s.title.includes('۱۲. تازه‌های'),
     );
     if (targetIdx >= 0) {
       jumpToSection(parsed.sections[targetIdx].id);
@@ -335,50 +384,56 @@ export default function App() {
     <div className="min-h-screen bg-slate-50 text-slate-900 transition-colors dark:bg-slate-950 dark:text-slate-100">
       {/* Top Bar */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur dark:border-slate-800 dark:bg-slate-900/95">
-        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3 px-4 py-2.5 sm:px-6">
           {/* Right Zone: Brand & Version */}
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 text-white shadow-xs">
-              <FileText className="h-5 w-5" />
+            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-blue-600 text-white shadow-xs">
+              <FileText className="h-4.5 w-4.5" />
             </div>
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-bold tracking-tight text-slate-900 dark:text-white">
-                  پرامپت‌ها و مستندات اپشن‌یار
+                  اپشن‌یار و مستندات
                 </h1>
                 <span className="rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-xs font-semibold text-blue-700 dark:border-blue-800 dark:bg-blue-950/60 dark:text-blue-300">
-                  نسخهٔ ۱۵٫۷٫۳ · افزونه ۰٫۸٫۱ · پایتون ۰٫۷٫۶
+                  نسخهٔ ۱۵٫۸٫۱ · افزونه ۰٫۸٫۴ · پایتون ۰٫۷٫۷
                 </span>
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                به‌روزرسانی کامل از ۱۵٫۲٫۲ تا ۱۵٫۷٫۳ (تغییرات بخش‌های ۳۱ تا ۴۱)
+                انتشار ۱۵٫۸٫۱: افزودن استراتژی دوجهتهٔ «فنس» با تنظیمات اختصاصی و دکمه‌های ▲/▼ حداکثر دهانه
               </p>
             </div>
           </div>
 
-          {/* Center Zone: Document Switcher */}
+          {/* Center Zone: View Switcher */}
           <nav
-            aria-label="انتخاب سند"
+            aria-label="انتخاب نما"
             className="flex items-center rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-slate-950"
           >
-            {(['features', 'prompt'] as DocId[]).map((id) => {
-              const active = activeDoc === id;
+            {(
+              [
+                { id: 'app', label: 'اجرای اپشن‌یار ۱۵٫۸٫۱' },
+                { id: 'features', label: DOCS.features.title },
+                { id: 'prompt', label: DOCS.prompt.title },
+              ] as { id: TabId; label: string }[]
+            ).map((tab) => {
+              const active = activeTab === tab.id;
               return (
                 <button
-                  key={id}
+                  key={tab.id}
                   type="button"
                   onClick={() => {
-                    setActiveDoc(id);
+                    setActiveTab(tab.id);
                     setSearchQuery('');
                     setActiveSectionId('');
                   }}
-                  className={`rounded-md px-3.5 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
+                  className={`rounded-md px-3 py-1.5 text-xs font-semibold transition-colors sm:text-sm ${
                     active
                       ? 'bg-white text-blue-700 shadow-xs dark:bg-slate-800 dark:text-blue-300'
                       : 'text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-200'
                   }`}
                 >
-                  {DOCS[id].title}
+                  {tab.label}
                 </button>
               );
             })}
@@ -386,34 +441,70 @@ export default function App() {
 
           {/* Left Zone: Actions */}
           <div className="flex flex-wrap items-center gap-2">
+            {activeTab !== 'app' && (
+              <button
+                type="button"
+                onClick={() => handleCopy(currentContent, `full-${activeDoc}`)}
+                disabled={!currentContent}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              >
+                {copiedId === `full-${activeDoc}` ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>کپی شد</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3.5 w-3.5" />
+                    <span>کپی کل فایل</span>
+                  </>
+                )}
+              </button>
+            )}
+
             <button
               type="button"
-              onClick={() => handleCopy(currentContent, `full-${activeDoc}`)}
-              disabled={!currentContent}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+              onClick={() => handleDownloadStaticFile(APP_HTML_FILE, setDownloadingHtml, downloadingHtml)}
+              disabled={downloadingHtml}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
             >
-              {copiedId === `full-${activeDoc}` ? (
-                <>
-                  <Check className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>کپی شد</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="h-3.5 w-3.5" />
-                  <span>کپی کل فایل</span>
-                </>
-              )}
+              <Download className="h-3.5 w-3.5" />
+              <span>{downloadingHtml ? 'در حال دریافت...' : `دانلود ${APP_HTML_FILE.filename}`}</span>
             </button>
 
             <button
               type="button"
-              onClick={() => handleDownload(activeDoc)}
-              disabled={!currentContent}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              onClick={() => handleDownloadStaticFile(EXT_ZIP_FILE, setDownloadingExt, downloadingExt)}
+              disabled={downloadingExt}
+              title="دانلود بسته ZIP افزونه کروم نسخه ۰٫۸٫۴"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-300 bg-violet-50 px-3 py-1.5 text-xs font-semibold text-violet-900 hover:bg-violet-100 disabled:opacity-50 dark:border-violet-800 dark:bg-violet-950/60 dark:text-violet-200 dark:hover:bg-violet-900/60"
             >
-              <Download className="h-3.5 w-3.5" />
-              <span>دانلود {DOCS[activeDoc].filename}</span>
+              <Puzzle className="h-3.5 w-3.5" />
+              <span>{downloadingExt ? 'در حال دریافت...' : 'دانلود افزونه (۰٫۸٫۴)'}</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => handleDownloadStaticFile(PY_ZIP_FILE, setDownloadingPy, downloadingPy)}
+              disabled={downloadingPy}
+              title="دانلود پکیج پایتون اپشن‌یار نسخه ۰٫۷٫۷"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50 dark:border-amber-800 dark:bg-amber-950/60 dark:text-amber-200 dark:hover:bg-amber-900/60"
+            >
+              <Terminal className="h-3.5 w-3.5" />
+              <span>{downloadingPy ? 'در حال دریافت...' : 'دانلود پایتون (۰٫۷٫۷)'}</span>
+            </button>
+
+            {activeTab !== 'app' && (
+              <button
+                type="button"
+                onClick={() => handleDownload(activeDoc)}
+                disabled={!currentContent}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+              >
+                <Download className="h-3.5 w-3.5" />
+                <span>دانلود {DOCS[activeDoc].filename}</span>
+              </button>
+            )}
 
             <button
               type="button"
@@ -427,7 +518,18 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Content */}
+      {activeTab === 'app' ? (
+        <div className="mx-auto max-w-[1440px] px-2 py-2 sm:px-4">
+          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <iframe
+              title="اپشن‌یار نسخهٔ ۱۵٫۸٫۱"
+              src={APP_HTML_FILE.url}
+              className="h-[calc(100vh-5.2rem)] w-full border-0 bg-white"
+            />
+          </div>
+        </div>
+      ) : (
+      /* Main Content */
       <div className="mx-auto grid max-w-[1440px] grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         {/* Sidebar */}
         <aside className="space-y-4 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pl-1">
@@ -435,7 +537,7 @@ export default function App() {
           <div className="rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-2.5 flex items-center justify-between">
               <span className="text-xs font-bold text-slate-700 dark:text-slate-200">
-                فایل‌های نهایی نسخهٔ ۱۵٫۷٫۳
+                فایل‌های نهایی نسخهٔ ۱۵٫۸٫۱
               </span>
               <Sparkles className="h-4 w-4 text-blue-600 dark:text-blue-400" />
             </div>
@@ -479,6 +581,44 @@ export default function App() {
                   </div>
                 </div>
               ))}
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-violet-200 bg-violet-50/60 px-3 py-2 dark:border-violet-900/60 dark:bg-violet-950/30">
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    {EXT_ZIP_FILE.filename}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    افزونه کروم (نسخهٔ ۰٫۸٫۴)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadStaticFile(EXT_ZIP_FILE, setDownloadingExt, downloadingExt)}
+                  disabled={downloadingExt}
+                  title="دانلود افزونه ZIP"
+                  className="shrink-0 rounded p-1.5 text-violet-700 hover:bg-violet-100 dark:text-violet-300 dark:hover:bg-violet-900"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50/60 px-3 py-2 dark:border-amber-900/60 dark:bg-amber-950/30">
+                <div className="min-w-0">
+                  <div className="truncate text-xs font-semibold text-slate-800 dark:text-slate-100">
+                    {PY_ZIP_FILE.filename}
+                  </div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400">
+                    پکیج پایتون (نسخهٔ ۰٫۷٫۷)
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleDownloadStaticFile(PY_ZIP_FILE, setDownloadingPy, downloadingPy)}
+                  disabled={downloadingPy}
+                  title="دانلود پکیج پایتون ZIP"
+                  className="shrink-0 rounded p-1.5 text-amber-700 hover:bg-amber-100 dark:text-amber-300 dark:hover:bg-amber-900"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -506,7 +646,7 @@ export default function App() {
                   onClick={jumpToLatestChanges}
                   className="text-[11px] font-semibold text-blue-600 hover:underline dark:text-blue-400"
                 >
-                  پرش به ۱۵٫۵ تا ۱۵٫۷٫۳
+                  پرش به ۱۵٫۸٫۱
                 </button>
               )}
             </div>
@@ -515,7 +655,7 @@ export default function App() {
               {filteredSections.map((sec) => {
                 const isNew =
                   activeDoc === 'prompt' &&
-                  /^(۳۱|۳۲|۳۳|۳۴|۳۵|۳۶|۳۷|۳۸|۳۹|۴۰|۴۱)\./.test(sec.title);
+                  /^(۳۱|۳۲|۳۳|۳۴|۳۵|۳۶|۳۷|۳۸|۳۹|۴۰|۴۱|۴۲|۴۳|۴۴|۴۵|۴۶|۴۷|۴۸)\./.test(sec.title);
                 const isSelected = activeSectionId === sec.id;
                 return (
                   <button
@@ -595,7 +735,7 @@ export default function App() {
 
           {loading ? (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500 dark:border-slate-800 dark:bg-slate-900">
-              در حال بارگذاری مستندات نسخهٔ ۱۵٫۷٫۳...
+              در حال بارگذاری مستندات نسخهٔ ۱۵٫۸٫۱...
             </div>
           ) : error ? (
             <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300">
@@ -621,7 +761,7 @@ export default function App() {
               {filteredSections.map((sec) => {
                 const isUpdatedBlock =
                   activeDoc === 'prompt' &&
-                  /^(۳۱|۳۲|۳۳|۳۴|۳۵|۳۶|۳۷|۳۸|۳۹|۴۰|۴۱)\./.test(sec.title);
+                  /^(۳۱|۳۲|۳۳|۳۴|۳۵|۳۶|۳۷|۳۸|۳۹|۴۰|۴۱|۴۲|۴۳|۴۴|۴۵|۴۶|۴۷|۴۸)\./.test(sec.title);
                 return (
                   <section
                     key={sec.id}
@@ -641,7 +781,7 @@ export default function App() {
                         </h3>
                         {isUpdatedBlock && (
                           <span className="rounded bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                            به‌روزرسانی ۱۵٫۲٫۳ تا ۱۵٫۷٫۳
+                            به‌روزرسانی ۱۵٫۲٫۳ تا ۱۵٫۸٫۱
                           </span>
                         )}
                       </div>
@@ -671,6 +811,7 @@ export default function App() {
           )}
         </main>
       </div>
+      )}
     </div>
   );
 }
