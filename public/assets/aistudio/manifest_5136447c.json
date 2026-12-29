@@ -1,0 +1,77 @@
+{
+  "manifest_version": 3,
+  "name": "TSETAB Strategy Filler",
+  "version": "1.2.0",
+  "icons": {
+    "128": "icon128.png"
+  },
+  "action": {
+    "default_icon": {
+      "128": "icon128.png"
+    },
+    "default_title": "پنجره شناور آپشن‌یار در کارگزاری"
+  },
+  "description": "پر کردن فرم برآورد استراتژی در کارگزاری (خبرگان / TSETAB)، ماتریس ارسال دسته‌ای و آفست خودکار با API مستقیم (حالت واقعی با کنترل مسلح‌سازی)، تطبیق آنلاین موقعیت‌ها و پرتفوی، دریافت داده‌های بازار و سابقه روزانه قراردادها با دیتابیس IndexedDB و همگام‌سازی دوطرفه با optionyar.db و optionyar-research.db.",
+  "permissions": [
+    "tabs",
+    "unlimitedStorage",
+    "storage",
+    "notifications",
+    "alarms"
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self';"
+  },
+  "host_permissions": [
+    "https://khobregan.tsetab.ir/*",
+    "https://members.tsetmc.com/*",
+    "https://cdn.tsetmc.com/*",
+    "http://old.tsetmc.com/*",
+    "https://old.tsetmc.com/*",
+    "https://tapi.bale.ai/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://khobregan.tsetab.ir/*"
+      ],
+      "js": [
+        "auth-tap.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "https://khobregan.tsetab.ir/*"
+      ],
+      "js": [
+        "broker-01-core.js",
+        "broker-02-forms.js",
+        "broker-03-offset-fast.js",
+        "broker-04-hud-calc.js",
+        "broker-05-hud-ui.js",
+        "broker-06-batch-engine.js",
+        "broker-07-batch-ui.js"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "file:///*strategy-pnl*.html",
+        "file:///*optionyar*.html",
+        "http://localhost/*strategy-pnl*",
+        "http://localhost/*optionyar*",
+        "http://127.0.0.1/*strategy-pnl*",
+        "http://127.0.0.1/*optionyar*"
+      ],
+      "js": [
+        "content-bridge.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
